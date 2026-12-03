@@ -102,6 +102,7 @@ export class WorldEnvironment {
       { id: 'seastack_far_ne', x: 82, z: -85, radius: 19.0, height: 26.0, seed: 17.8 },
       { id: 'reef_rock_1', x: -16, z: -22, radius: 4.8, height: 5.6, seed: 23.1 },
     ];
+    this.islands = islands;
 
     const foamObstacles = [];
 

@@ -30,6 +30,8 @@ export class ShipController {
     this.rollAngle = 0;
     this.heaveY = 0;
     this.impactShake = 0;
+    this.boostFactor = 0; // 0..1 active wind surge boost
+    this.controlsEnabled = false; // autopilot gentle cruise on title screen until game starts
 
     // Wind vector (blowing gently from NE toward SW)
     this.windDirection = new THREE.Vector2(-0.72, 0.69).normalize();
@@ -401,6 +403,35 @@ export class ShipController {
     }
   }
 
+  setControlsEnabled(enabled) {
+    this.controlsEnabled = Boolean(enabled);
+    if (!enabled) {
+      this.keys.forward = false;
+      this.keys.backward = false;
+      this.keys.left = false;
+      this.keys.right = false;
+      this.keys.brake = false;
+    }
+  }
+
+  setBoostFactor(val) {
+    this.boostFactor = THREE.MathUtils.clamp(val, 0, 1);
+  }
+
+  resetTransform(x = 0, z = 14, heading = 0, throttle = 0.55) {
+    this.position.set(x, 0, z);
+    this.heading = heading;
+    this.angularVelocity = 0;
+    this.rudderAngle = 0;
+    this.sailThrottle = throttle;
+    this.boostFactor = 0;
+    this.impactShake = 0;
+    this.forward.set(-Math.sin(heading), 0, -Math.cos(heading));
+    this.right.set(Math.cos(heading), 0, -Math.sin(heading));
+    this.velocity.set(this.forward.x * 5.2, 0, this.forward.z * 5.2);
+    this.speed = 5.2;
+  }
+
   triggerImpactFeedback(strength) {
     this.impactShake = Math.min(1.0, this.impactShake + strength * 0.25);
   }
@@ -475,20 +506,26 @@ export class ShipController {
   }
 
   update(dt, time) {
-    // 1. Controls -> Sail Throttle & Rudder
-    if (this.keys.forward) {
-      this.sailThrottle = Math.min(1.0, this.sailThrottle + dt * 0.65);
+    // 1. Controls -> Sail Throttle & Rudder (or gentle cinematic autopilot on title screen)
+    let steerInput = 0;
+    if (this.controlsEnabled) {
+      if (this.keys.forward) {
+        this.sailThrottle = Math.min(1.0, this.sailThrottle + dt * 0.7);
+      }
+      if (this.keys.backward) {
+        this.sailThrottle = Math.max(-0.28, this.sailThrottle - dt * 0.7);
+      }
+      if (this.keys.brake) {
+        this.sailThrottle = THREE.MathUtils.lerp(this.sailThrottle, 0, dt * 2.8);
+      }
+      steerInput = (this.keys.left ? 1 : 0) - (this.keys.right ? 1 : 0);
+    } else {
+      // Gentle scenic figure-eight cruise before player starts
+      this.sailThrottle = THREE.MathUtils.lerp(this.sailThrottle, 0.42, dt * 1.2);
+      steerInput = Math.sin(time * 0.16) * 0.28;
     }
-    if (this.keys.backward) {
-      this.sailThrottle = Math.max(-0.28, this.sailThrottle - dt * 0.65);
-    }
-    if (this.keys.brake) {
-      this.sailThrottle = THREE.MathUtils.lerp(this.sailThrottle, 0, dt * 2.8);
-    }
-
-    const steerInput = (this.keys.left ? 1 : 0) - (this.keys.right ? 1 : 0);
-    const targetRudder = steerInput * 0.62;
-    this.rudderAngle = THREE.MathUtils.lerp(this.rudderAngle, targetRudder, dt * 4.5);
+    const targetRudder = steerInput * 0.68;
+    this.rudderAngle = THREE.MathUtils.lerp(this.rudderAngle, targetRudder, dt * 4.8);
 
     // Heading vectors
     this.forward.set(-Math.sin(this.heading), 0, -Math.cos(this.heading));
@@ -496,10 +533,12 @@ export class ShipController {
 
     // Wind efficiency: broad reach & beam reach give extra sailing surge!
     const windAlign = this.forward.x * this.windDirection.x + this.forward.z * this.windDirection.y;
-    const windBoost = 0.72 + 0.42 * (1.0 - Math.abs(windAlign + 0.25) * 0.55);
+    const windBoost = 0.75 + 0.42 * (1.0 - Math.abs(windAlign + 0.25) * 0.52);
 
-    const maxSpeed = 13.5 * windBoost;
-    const targetForwardThrust = this.sailThrottle * maxSpeed;
+    const surgeMultiplier = 1.0 + this.boostFactor * 0.62;
+    const maxSpeed = 14.2 * windBoost * surgeMultiplier;
+    const effectiveThrottle = Math.max(this.sailThrottle, this.boostFactor > 0.05 ? 0.95 : -1);
+    const targetForwardThrust = effectiveThrottle * maxSpeed;
 
     // Smooth maritime acceleration & hydrodynamic water drag
     const forwardVel = this.velocity.x * this.forward.x + this.velocity.z * this.forward.z;

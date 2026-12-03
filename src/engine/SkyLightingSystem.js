@@ -3,7 +3,7 @@ import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
 export const LIGHTING_PRESETS = {
   golden: {
-    label: 'Golden Hour',
+    label: 'Altın Saat',
     elevation: 9.0,
     azimuth: 186,
     turbidity: 4.8,
@@ -27,7 +27,7 @@ export const LIGHTING_PRESETS = {
     lanternIntensity: 2.8,
   },
   noon: {
-    label: 'Med Noon',
+    label: 'Akdeniz Öğle',
     elevation: 44.0,
     azimuth: 184,
     turbidity: 1.6,
@@ -51,7 +51,7 @@ export const LIGHTING_PRESETS = {
     lanternIntensity: 0.5,
   },
   morning: {
-    label: 'Crisp Morning',
+    label: 'Sabah Esintisi',
     elevation: 20.0,
     azimuth: 122,
     turbidity: 3.8,
@@ -75,7 +75,7 @@ export const LIGHTING_PRESETS = {
     lanternIntensity: 1.1,
   },
   sunset: {
-    label: 'Crimson Dusk',
+    label: 'Kızıl Gün Batımı',
     elevation: 3.2,
     azimuth: 170,
     turbidity: 8.5,
