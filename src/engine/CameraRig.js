@@ -117,6 +117,13 @@ export class CameraRig {
     this.camera.lookAt(this._currentLook);
   }
 
+  reset() {
+    this.orbitOffsetYaw = 0;
+    this.polarAngle = 1.24;
+    this.distance = 22.0;
+    this._initialized = false;
+  }
+
   dispose() {
     this.domElement.removeEventListener('pointerdown', this._onPointerDown);
     window.removeEventListener('pointermove', this._onPointerMove);
